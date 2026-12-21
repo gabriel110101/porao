@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Porão de livros</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#5b6270,#9aa3b2);--line:light-dark(#e3e5ea,#262b35);--red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a;--card:light-dark(#f5f6f8,#161a22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:32px;line-height:1.05;font-weight:800;margin:4px 0 14px}
+button,input{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:10px;border:0;padding:0 16px;font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top span{font-size:13px;color:var(--mut)}
+#foto{width:100%;border:0;min-height:72px;background:var(--red);color:#fff;font-size:20px;font-weight:800;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:10px}
+.busca{display:flex;gap:8px;margin-top:10px}
+.busca input{flex:1;height:48px;border:2px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink)}
+.busca button{background:var(--ink);color:var(--bg)}
+#vbox{display:none;position:relative;margin-top:10px;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3}
+#vbox video{width:100%;height:100%;object-fit:cover;display:block}
+#mira{position:absolute;left:10%;right:10%;top:42%;height:16%;border:3px solid var(--red);border-radius:8px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+#sugs{list-style:none;margin:8px 0 0;padding:0;border-radius:10px;overflow:hidden}
+#sugs li button{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border-radius:0;border-bottom:1px solid var(--line);padding:10px 12px;font-weight:400;min-height:52px}
+#sugs b{color:var(--blue);margin-right:8px}
+#msg{min-height:22px;font-size:14px;color:var(--mut);margin:8px 2px}
+</style>
+<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 20/12 22:35</small></span></div>
+<style>
+#abas{display:flex;gap:8px;margin:0 0 14px}
+#abas button{flex:1;background:var(--card);color:var(--ink)}
+#abas button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+#vvendas h2{font-size:20px;margin:18px 0 6px;font-weight:800}
+#vvendas .dia{border-top:6px solid var(--red);padding-top:8px}
+#vvendas .dia.am{border-color:var(--amber)}#vvendas .dia.out{border-color:var(--line)}
+#vlista{list-style:none;margin:0;padding:0}
+.ven{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.ven .vc{width:84px;height:120px;object-fit:cover;border-radius:4px;background:#fff;flex:none}
+.ven .loc.sl{font-size:14px;color:var(--red)}
+.ven .loc{font-size:26px;font-weight:800;min-width:88px;overflow-wrap:anywhere}
+.ven .x{flex:1}.ven .x div{font-size:13px;color:var(--mut)}
+.ven input{width:30px;height:30px}
+.ven.ok{opacity:.45}.ven.ok .loc{text-decoration:line-through}
+#vinfo{font-size:13px;color:var(--mut)}
+#vparabens{background:var(--green);color:#fff;padding:16px;border-radius:12px;margin-bottom:12px;font-size:17px}
+#vparabens b{display:block;font-size:24px;line-height:1.15;margin-bottom:4px}
+#vparado{background:var(--red);color:#fff;font-weight:700;padding:12px 14px;border-radius:10px;margin-bottom:10px}
+</style>
+<div id="abas" role="tablist"><button id="tabv" role="tab" aria-selected="true">Vendas para embalar</button><button id="tabp" role="tab" aria-selected="false">Porão</button></div>
+<section id="vvendas" hidden>
+  <div id="vparado" hidden></div>
+  <div id="vparabens" hidden></div>
+  <div id="vinfo">Carregando...</div>
+  <div id="vdias"></div>
+</section>
+<div id="vporao">
+<button id="foto" type="button"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span id="fotot">Abrir câmera</span></button>
+<div id="vbox"><video id="vid" playsinline muted></video><div id="mira"></div></div>
+<form class="busca" id="fbusca"><input id="isbn" autocomplete="off" placeholder="ISBN ou nome do livro" aria-label="ISBN ou nome do livro"><button>Buscar</button></form>
+<ul id="sugs"></ul>
+<div id="msg"></div>
+
+<style>
+#res{display:none;border-radius:16px;overflow:hidden;border:2px solid var(--ink);margin-bottom:18px}
+#res .loc{background:var(--ink);color:var(--bg);padding:12px 14px;display:flex;gap:14px;align-items:center}
+#res .lt{flex:1;min-width:0}
+#res .loc small{display:block;font-size:13px;opacity:.75}
+#res .loc b{display:block;font-size:48px;line-height:1.05;font-weight:800;overflow-wrap:anywhere}
+#res .loc b.med{font-size:30px}#res .loc b.peq{font-size:22px}
+#rcapa{width:120px;height:172px;object-fit:cover;border-radius:6px;background:#fff;flex:none}
+#res .info{padding:12px 16px}
+#res .tit{font-weight:600;font-size:17px}
+#res .meta{color:var(--mut);font-size:14px}
+#res.novo .loc{background:var(--amber);color:#111}
+.form{display:grid;gap:10px;padding:0 16px 16px}
+.row{display:flex;gap:10px;align-items:center}
+.row label{width:96px;font-size:14px;color:var(--mut)}
+.qtd{display:flex;align-items:center;gap:6px}
+.qtd button{width:48px;background:var(--card);color:var(--ink);font-size:22px;padding:0}
+.qtd input{width:64px;text-align:center;height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-weight:800}
+.form input.t{flex:1;height:44px;border:2px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
+#anun .a{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--card);font-size:14px}
+#anun .a b{font-weight:800}
+#anun .bom{color:var(--green)}#anun .ruim{color:var(--red)}
+#anun p{margin:6px 0 0;color:var(--mut);font-size:13px;max-height:5.2em;overflow:hidden}
+#fotos{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#bfoto{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--blue);color:#fff;font-weight:700;cursor:pointer}
+#fotost{font-size:13px;color:var(--mut)}
+#meli{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#meli a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:#ffe600;color:#2d3277;font-weight:700;text-decoration:none}
+#anotar{background:var(--green);color:#fff;font-size:18px;min-height:52px}
+</style>
+<section id="res" aria-live="polite">
+  <div class="loc"><img id="rcapa" alt="" referrerpolicy="no-referrer" hidden><div class="lt"><small id="rlab">LOCAL</small><b id="rloc"></b></div></div>
+  <div class="info"><div class="tit" id="rtit"></div><div class="meta" id="rmeta"></div>
+    <div id="anun"></div>
+    <div id="fotos" hidden><label id="bfoto" for="ffoto">Tirar foto (sumário / contracapa)</label><input id="ffoto" type="file" accept="image/*" capture="environment" multiple hidden><span id="fotost"></span></div>
+    <div id="meli" hidden><a id="meli1" target="_blank" rel="noopener">Ver nos meus anúncios</a><a id="meli2" target="_blank" rel="noopener">Buscar no Mercado Livre</a></div></div>
+  <form class="form" id="fnota">
+    <div class="row" id="rownome" hidden><label for="nn">Nome</label><input class="t" id="nn" autocomplete="off" placeholder="digite o nome do livro"></div>
+    <div class="row"><label for="nq">Contei</label><div class="qtd"><button type="button" id="menos" aria-label="Menos um">−</button><input id="nq" inputmode="numeric" value="1"><button type="button" id="mais" aria-label="Mais um">+</button></div></div>
+    <div class="row"><label for="nl">Local</label><input class="t" id="nl" autocomplete="off" placeholder="ex.: E13"></div>
+    <div class="row"><label for="nm">Estado</label><label style="width:auto;display:flex;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="nm" style="width:24px;height:24px"> tem manchinhas</label></div>
+    <div class="row"><label for="no">Obs.</label><input class="t" id="no" autocomplete="off" placeholder="opcional"></div>
+    <button id="anotar">Anotar</button>
+  </form>
+</section>
+
+<style>
+.lh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-top:6px solid var(--blue);padding-top:12px}
+.lh h2{font-size:22px;margin:0;font-weight:800}
+.lh span{display:flex;gap:6px}.lh button{background:var(--card);color:var(--ink)}
+#tot{font-size:14px;color:var(--mut);margin:4px 0 8px}
+#lista{list-style:none;margin:0;padding:0}
+#lista li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+#lista .l{font-weight:800;min-width:64px;color:var(--blue)}
+#lista .x{flex:1}
+#lista .x div{font-size:13px;color:var(--mut)}
+#lista button{background:none;color:var(--mut);min-height:44px;padding:0 8px;font-size:20px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 6px;border-radius:6px;background:var(--amber);color:#111;margin-left:4px}
+</style>
+<section>
+  <div class="lh"><h2>Sessão de hoje</h2><span><button id="baixar">Baixar planilha</button> <button id="copiar">Copiar</button></span></div>
+  <div id="sessinfo"></div>
+  <div id="tot"></div>
+  <ul id="lista"></ul>
+  <button id="novasessao" type="button">Encerrar sessão e começar outra</button>
+</section>
+<style>
+#sessinfo{font-size:13px;color:var(--mut)}
+#novasessao{margin:12px 0 28px;width:100%;background:var(--card);color:var(--ink)}
+#hist h2{font-size:22px;margin:0 0 4px;font-weight:800;border-top:6px solid var(--amber);padding-top:12px}
+#hist p{font-size:13px;color:var(--mut);margin:0 0 8px}
+#hlista{list-style:none;margin:0;padding:0}
+#hlista li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+#hlista b{display:block}
+#hlista small{color:var(--mut)}
+#hlista button{background:var(--card);color:var(--ink)}
+.ok{color:var(--green);font-weight:600}
+.pend{color:var(--red);font-weight:600}
+</style>
+<section id="hist">
+  <h2>Histórico de sessões</h2>
+  <p>Tudo fica guardado neste aparelho, mesmo depois de baixar. Com a sincronização ligada (no fim da página), fica também na planilha do Google.</p>
+  <ul id="hlista"></ul>
+</section>
+<style>
+#sync{margin:28px 0 40px;padding:14px;border-radius:12px;background:var(--card)}
+#sync h2{font-size:18px;margin:0 0 4px}
+#sync p{font-size:13px;color:var(--mut);margin:0 0 8px}
+#sync form{display:flex;gap:8px}
+#sync input{flex:1;height:44px;border:2px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
+#sync button{background:var(--ink);color:var(--bg)}
+#syncst{font-weight:600}
+</style>
+</div>
+<section id="sync">
+  <h2>Sincronizar celular e computador</h2>
+  <p>Status: <span id="syncst">desligado</span>. Cole o endereço da planilha do Google (Apps Script) para as sessões aparecerem em todos os aparelhos.</p>
+  <form id="fsync"><input id="syncurl" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec" aria-label="Endereço da planilha"><input id="syncchave" type="password" autocomplete="off" placeholder="senha" aria-label="Senha da planilha" style="flex:0 0 30%"><button>Salvar</button></form>
+</section>
+</main>
+
+<script type="application/json" id="dados">{}</script>
+<script type="application/json" id="anuncios">{}</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let LIVROS={}, ANUN={}, atual=null, notas=[];
+try{ANUN=JSON.parse(document.getElementById('anuncios').textContent)}catch(_){}
+const LS='porao-notas', LSS='porao-sessao', LSE='porao-exportadas';
+let sessao=null, exportadas={};
+function novaSessao(){sessao={id:'s'+Date.now(),inicio:agora(),ultimo:Date.now()};try{localStorage.setItem(LSS,JSON.stringify(sessao))}catch(_){}}
+function tocar(){sessao.ultimo=Date.now();try{localStorage.setItem(LSS,JSON.stringify(sessao))}catch(_){}}
+
+function isbn13(cod){
+  const d=String(cod).replace(/[^0-9Xx]/g,'').toUpperCase();
+  if(d.length===13) return d;
+  if(d.length===10){const b='978'+d.slice(0,9);let s=0;for(let i=0;i<12;i++)s+=(+b[i])*(i%2?3:1);return b+((10-s%10)%10)}
+  return d;
+}
+function achar(cod){
+  const c=String(cod).trim();
+  if(LIVROS[c]) return {k:c, v:LIVROS[c]};  // codigo proprio da MarketUp (ex.: U385..., MLB...)
+  const k=isbn13(c);
+  return {k, v:LIVROS[k]||null};
+}
+async function procurarTitulo(k){
+  $('rtit').textContent='Livro fora da MarketUp e da base. Procurando o nome...';
+  let t='';
+  try{const r=await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:'+k).then(r=>r.json());const i=r.items?.[0]?.volumeInfo;if(i)t=[i.title,i.subtitle].filter(Boolean).join(': ')+(i.authors?' ('+i.authors.join(', ')+')':'')}catch(_){}
+  if(!t){try{const r=await fetch('https://openlibrary.org/api/books?bibkeys=ISBN:'+k+'&format=json&jscmd=data').then(r=>r.json());const i=r['ISBN:'+k];if(i)t=i.title+(i.authors?' ('+i.authors.map(a=>a.name).join(', ')+')':'')}catch(_){}}
+  if(!atual||atual.isbn!==k) return;
+  if(t){atual.titulo=t;if(!$('nn').value)$('nn').value=t;$('rtit').textContent=t+' (achado na internet)'}
+  else{$('rtit').innerHTML='Não achei o nome na internet. Digite abaixo ou <a href="https://www.google.com/search?q='+k+'" target="_blank" rel="noopener">Pesquisar no Google</a>'}
+}
+// capa: Di Livros (melhor para livros brasileiros), Open Library, Google Livros e, por ultimo, a foto do anuncio do ML
+function fontesCapa(k){
+  const f=[];
+  if(/^\d{13}$/.test(k)) f.push('https://www.dilivros.com.br/capas/'+k.slice(-3)+'/'+k+'.jpg','https://covers.openlibrary.org/b/isbn/'+k+'-M.jpg?default=false','gb');
+  return f.concat((ANUN[k]||[]).map(a=>a[8]).filter(Boolean));
+}
+function carregarCapa(im,k,valido){
+  const fontes=fontesCapa(k); let i=0;
+  im.hidden=true;
+  im.onload=()=>{if(im.naturalWidth>40&&valido())im.hidden=false;else tenta()};
+  im.onerror=()=>tenta();
+  async function tenta(){
+    if(!valido()||i>=fontes.length) return;
+    const f=fontes[i++];
+    if(f==='gb'){
+      try{const r=await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:'+k).then(r=>r.json());
+        const t=r.items?.[0]?.volumeInfo?.imageLinks?.thumbnail;
+        if(t){im.src=t.replace('http://','https://');return}}catch(_){}
+      return tenta();
+    }
+    im.src=f;
+  }
+  tenta();
+}
+function capa(k){const im=$('rcapa');im.removeAttribute('src');carregarCapa(im,k,()=>atual&&atual.isbn===k)}
+function msg(t){$('msg').textContent=t}
+
+function mostrar(cod){
+  const {k,v}=achar(cod);
+  if(!k){msg('Código vazio.');return}
+  atual={isbn:k,titulo:v?v[0]:'',local_sistema:v?v[1]:'',qtd_sistema:v?v[2]:0,novo:!v};
+  const r=$('res'); r.style.display='block'; r.classList.toggle('novo',!v);
+  const anu=ANUN[k]||[];
+  if(!v&&anu.length&&anu[0][9]&&atual){atual.titulo=anu[0][9]}
+  const lt=v?(v[1]||'Sem local cadastrado'):(anu.length?'Fora da MarketUp, mas anunciado':'Não cadastrado');
+  $('rloc').textContent=lt; $('rlab').textContent=v&&v[1]?'LOCAL':'ATENÇÃO';
+  $('rloc').className=!v||!v[1]?'peq':lt.length>9?'med':'';
+  capa(k);
+  $('rtit').textContent=v?v[0]:'Livro fora da MarketUp e da base';
+  $('rmeta').textContent='ISBN '+k+(v?' · no sistema: '+v[2]+' un.':'');
+  if(!v&&atual.titulo){$('rtit').textContent=atual.titulo;$('nn').value=atual.titulo}
+  else if(!v) procurarTitulo(k);
+  const an=ANUN[k]||[];
+  if(atual) atual.qtd_ml=an.length?Math.max(...an.map(a=>a[5]==='active'?(+a[6]||0):0)):'';
+  const FAZER={'perfeita':'Nada a fazer.','boa, falta sumário':'Tirar foto do sumário.','sem descrição':'Tirar foto da contracapa e do sumário.'};
+  const fazer=n=>FAZER[n]||(n.startsWith('fraca')||n.startsWith('ruim')?'Tirar foto da contracapa e do sumário.':n.startsWith('boa, falta ficha')?'Conferir ficha técnica (editora, ano, páginas).':'');
+  $('anun').innerHTML=Object.keys(ANUN).length?(an.length?an.map(([tipo,mlb,nota,prob,prev,status,est,sub])=>{
+    const cor=nota==='perfeita'?'bom':nota.startsWith('boa')?'':'ruim';
+    const stx=status==='paused'?((sub||[]).includes('out_of_stock')||est===0?'<span class="ruim"><b>PAUSADO, sem estoque</b></span>':'<span class="ruim"><b>PAUSADO</b></span>'):status==='active'?'<span class="bom"><b>ATIVO</b></span>':esc(status||'?');
+    return `<div class="a"><b>${tipo==='CATALOGO'?'Catálogo':'Anúncio próprio'}</b> · ${esc(mlb)}<br>Mercado Livre: ${stx} · <b>${est??'?'}</b> em estoque<br>Descrição: <span class="${cor}"><b>${esc(nota)}</b></span>${prob.length?'<br><small>'+prob.map(esc).join(' · ')+'</small>':''}<br><b>${esc(fazer(nota))}</b>${tipo==='CATALOGO'&&nota!=='perfeita'?' <small>(catálogo: vira sugestão de correção)</small>':''}${prev?'<p>'+esc(prev)+'</p>':''}</div>`}).join(''):'<div class="a"><b>Sem anúncio ativo</b> no Mercado Livre <small>(ou ainda não conferido)</small></div>'):'';
+  $('fotos').hidden=false; $('fotost').textContent='';
+  $('rownome').hidden=!!v; $('meli').hidden=!!v||!!(ANUN[k]||[]).length; $('meli1').href='https://www.mercadolivre.com.br/anuncios/lista?search='+k; $('meli2').href='https://lista.mercadolivre.com.br/'+k; $('nn').value=''; $('nm').checked=false; $('nq').value=1; $('nl').value=v?(v[1].split(' / ')[0]||''):''; $('no').value='';
+  msg(''); $('isbn').value='';
+  r.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+const norm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let INDICE=null;
+function buscarNome(q){
+  const ps=norm(q).split(/\s+/).filter(p=>p.length>1&&p!=='livro');
+  if(!ps.length){$('sugs').innerHTML='';return 0}
+  INDICE=INDICE||Object.entries(LIVROS).map(([k,v])=>[k,norm(v[0])]);
+  const r=[];
+  for(const [k,t] of INDICE){if(ps.every(p=>t.includes(p))){r.push(k);if(r.length>=25)break}}
+  $('sugs').innerHTML=r.map(k=>`<li><button type="button" data-k="${esc(k)}"><b>${esc(LIVROS[k][1]||'sem local')}</b>${esc(LIVROS[k][0])}</button></li>`).join('');
+  return r.length;
+}
+$('sugs').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;$('sugs').innerHTML='';mostrar(b.dataset.k)});
+let tmr=null;
+$('isbn').addEventListener('input',()=>{clearTimeout(tmr);const q=$('isbn').value;if(/[a-zà-ú]/i.test(q)&&q.trim().length>=3)tmr=setTimeout(()=>buscarNome(q),250);else $('sugs').innerHTML=''});
+$('fbusca').addEventListener('submit',e=>{e.preventDefault();const q=$('isbn').value;
+  if(/[a-zà-ú]/i.test(q)&&!/^\d{9}[\dX]$/i.test(q.trim())){const n=buscarNome(q);msg(n?'Toque no livro certo.':'Nenhum livro com esse nome. Confira a grafia ou use outra palavra.');return}
+  $('sugs').innerHTML='';mostrar(q)});
+$('menos').onclick=()=>{$('nq').value=Math.max(0,(+$('nq').value||0)-1)};
+$('mais').onclick=()=>{$('nq').value=(+$('nq').value||0)+1};
+
+// camera ao vivo
+let zx=null, stream=null, loop=null, zreader=null, ultimo='', ultimoEm=0;
+function carregarZX(){
+  if(zx) return zx;
+  zx=new Promise((ok,err)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=()=>ok(window.ZXing);s.onerror=err;document.head.appendChild(s)});
+  return zx;
+}
+function lido(txt){
+  const t=String(txt).trim(); const n=Date.now();
+  if(t===ultimo && n-ultimoEm<4000) return;
+  ultimo=t; ultimoEm=n;
+  try{navigator.vibrate&&navigator.vibrate(80)}catch(_){}
+  mostrar(t);
+}
+async function ligar(){
+  const v=$('vid');
+  $('vbox').style.display='block'; $('fotot').textContent='Fechar câmera'; msg('Aponte para o código de barras.');
+  let usaBD=false;
+  if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();usaBD=f.includes('ean_13')}catch(_){}}
+  try{
+    if(usaBD){
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}}});
+      v.srcObject=stream; await v.play();
+      const bd=new BarcodeDetector({formats:['ean_13','ean_8','upc_a']});
+      loop=setInterval(async()=>{try{const r=await bd.detect(v);if(r[0])lido(r[0].rawValue)}catch(_){}},250);
+    }else{
+      const Z=await carregarZX();
+      const hints=new Map();hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A]);
+      zreader=new Z.BrowserMultiFormatReader(hints,250);
+      await zreader.decodeFromConstraints({video:{facingMode:'environment'}},v,(r)=>{if(r)lido(r.getText())});
+    }
+  }catch(e){msg('Não consegui abrir a câmera. Libere a câmera para este site nas permissões do navegador.');desligar()}
+}
+function desligar(){
+  clearInterval(loop); loop=null;
+  try{zreader&&zreader.reset()}catch(_){} zreader=null;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  $('vbox').style.display='none'; $('fotot').textContent='Abrir câmera';
+}
+if(!window.isSecureContext)msg('A câmera só funciona com o site no ar (gabamancio01-del.github.io/porao.html). Aberto como arquivo, só dá para digitar o ISBN.');
+$('foto').addEventListener('click',()=>{ $('vbox').style.display==='block'?desligar():ligar() });
+
+// anotacoes
+function daSessao(id){return notas.filter(n=>(n.sessao||'antigas')===id)}
+function desenhar(){
+  const atuais=daSessao(sessao.id);
+  const ord=[...atuais].sort((a,b)=>b.em<a.em?-1:1);
+  $('lista').innerHTML=ord.map(n=>`<li><span class="l">${esc(n.local||'?')}</span><span class="x">${esc(n.qtd)}x ${esc(n.titulo||'(sem título)')}${n.novo?'<span class="tag">novo</span>':''}${n.local&&n.local_sistema&&!n.local_sistema.split(' / ').includes(n.local)?'<span class="tag">mudou de local</span>':''}${n.qtd_ml!==''&&n.qtd_ml!=null&&+n.qtd_ml!==+n.qtd?'<span class="tag">ML '+esc(n.qtd_ml)+'</span>':''}<div>${esc(n.isbn)} · ${esc(n.em.slice(11,16))}${n.obs?' · '+esc(n.obs):''}</div></span><button data-id="${esc(n.id)}" aria-label="Apagar">×</button></li>`).join('');
+  const un=atuais.reduce((s,n)=>s+(+n.qtd||0),0);
+  $('tot').textContent=atuais.length?`${atuais.length} títulos · ${un} livros`:'Nada anotado nesta sessão ainda.';
+  $('sessinfo').textContent='Começou em '+fmt(sessao.inicio);
+  desenharHist();
+}
+function fmt(em){return em?em.slice(8,10)+'/'+em.slice(5,7)+' às '+em.slice(11,16):''}
+function sessoes(){
+  const g={};
+  for(const n of notas){const k=n.sessao||'antigas';(g[k]=g[k]||[]).push(n)}
+  return Object.entries(g).map(([id,ns])=>({id,ns,inicio:ns.map(n=>n.em).sort()[0]})).sort((a,b)=>a.inicio<b.inicio?1:-1);
+}
+function desenharHist(){
+  const ss=sessoes().filter(x=>x.id!==sessao.id);
+  $('hlista').innerHTML=ss.length?ss.map(x=>{const un=x.ns.reduce((s,n)=>s+(+n.qtd||0),0);return `<li><span><b>${esc(fmt(x.inicio))}</b><small>${x.ns.length} títulos · ${un} livros · </small>${exportadas[x.id]?'<small class="ok">baixada</small>':'<small class="pend">não baixada</small>'}</span><span><button data-r="${esc(x.id)}">Continuar</button> <button data-b="${esc(x.id)}">Baixar</button> <button data-c="${esc(x.id)}">Copiar</button></span></li>`}).join(''):'<li><small>Nenhuma sessão anterior.</small></li>';
+}
+function agora(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+function salvarLocal(){try{localStorage.setItem(LS,JSON.stringify(notas))}catch(_){}}
+// sincronizacao com a planilha do Google (Apps Script)
+const LSU='porao-sync-url';
+let SYNC='',CHAVE='';try{SYNC=localStorage.getItem(LSU)||'';CHAVE=localStorage.getItem('porao-sync-chave')||''}catch(_){}
+const Q=(p)=>SYNC+(p?'?'+p+'&':'?')+'k='+encodeURIComponent(CHAVE);
+function st(t){$('syncst').textContent=t}
+async function enviar(corpo){if(!SYNC)return false;try{const r=await fetch(SYNC,{method:'POST',body:JSON.stringify({...corpo,k:CHAVE})});const j=await r.json().catch(()=>({}));return r.ok&&j.ok===true}catch(_){return false}}
+let sincronizando=false;
+async function sincronizar(){
+  if(!SYNC||sincronizando){if(!SYNC)st('desligado');return}
+  sincronizando=true;
+  try{
+    const remoto=await fetch(Q('')).then(r=>r.json());
+    if(remoto&&remoto.erro==='senha'){st('senha errada ou faltando');sincronizando=false;return}
+    const ids=new Set(remoto.map(n=>String(n.id)));
+    // apagadas em outro aparelho: estavam sincronizadas e sumiram da planilha
+    notas=notas.filter(n=>!n.sync||ids.has(String(n.id)));
+    const meus=new Set(notas.map(n=>String(n.id)));
+    const pendentes=notas.filter(n=>!ids.has(String(n.id)));
+    if(pendentes.length && await enviar({acao:'add',notas:pendentes})) pendentes.forEach(n=>n.sync=true);
+    for(const r of remoto){
+      if(!meus.has(String(r.id))) notas.push({...r,isbn:String(r.isbn),qtd:+r.qtd||0,qtd_sistema:+r.qtd_sistema||0,novo:r.novo==='sim'||r.novo===true,sync:true});
+    }
+    notas.forEach(n=>{if(ids.has(String(n.id)))n.sync=true});
+    salvarLocal(); desenhar(); st('ligado, atualizado às '+agora().slice(11));
+  }catch(_){st('sem conexão com a planilha (tento de novo em 1 minuto)')}
+  sincronizando=false;
+}
+async function reduzir(f){
+  const img=await createImageBitmap(f); const m=1800, e=Math.min(1,m/Math.max(img.width,img.height));
+  const c=document.createElement('canvas'); c.width=Math.round(img.width*e); c.height=Math.round(img.height*e);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',0.82).split(',')[1];
+}
+$('ffoto').addEventListener('change',async e=>{
+  const fs=[...e.target.files]; e.target.value=''; if(!fs.length||!atual) return;
+  if(!SYNC){$('fotost').textContent='Ligue a sincronização (fim da página) para as fotos chegarem ao Claude.';return}
+  const k=atual.isbn, nome=atual.titulo||''; let ok=0;
+  $('fotost').textContent='Enviando '+fs.length+' foto(s)...';
+  for(const [i,f] of fs.entries()){
+    try{const b64=await reduzir(f); if(await enviar({acao:'foto',isbn:k,titulo:nome,arquivo:k+'_'+Date.now()+'_'+i+'.jpg',dados:b64}))ok++}catch(_){}
+  }
+  $('fotost').textContent=ok===fs.length?ok+' foto(s) enviada(s).':'Enviei '+ok+' de '+fs.length+'. Tente de novo as que faltaram.';
+});
+// aba de vendas
+const DIAS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+function aba(v){$('vvendas').hidden=!v;$('vporao').hidden=v;$('tabv').setAttribute('aria-selected',v);$('tabp').setAttribute('aria-selected',!v);try{localStorage.setItem('porao-aba',v?'v':'p')}catch(_){};if(v)carregarVendas()}
+$('tabp').onclick=()=>aba(false); $('tabv').onclick=()=>aba(true);
+let EMB={};
+async function carregarVendas(){
+  if(!SYNC){$('vinfo').textContent='Ligue a sincronização (fim da página) com o endereço da planilha.';$('vdias').innerHTML='';return}
+  try{
+    const r=await fetch(Q('aba=vendas')).then(r=>r.json());
+    if(r.erro==='senha'){$('vinfo').textContent='Senha da planilha errada ou faltando (fim da página).';$('vdias').innerHTML='';return}
+    EMB=r.embalados||{};
+    const hoje=agora().slice(0,10), g={};
+    for(const v of r.vendas){(g[v.despacho||'']=g[v.despacho||'']||[]).push(v)}
+    const dias=Object.keys(g).sort((a,b)=>(a||'9')<(b||'9')?-1:1);
+    const m=/^(\d{2})\/(\d{2}) (\d{2}):(\d{2})/.exec(r.em||''), ag=new Date();
+    let parado=!m;
+    if(m){const d=new Date(ag.getFullYear(),+m[2]-1,+m[1],+m[3],+m[4]);if(d>ag)d.setFullYear(d.getFullYear()-1);parado=(ag-d)>15*60e3}
+    $('vparado').hidden=!parado;
+    // envios de hoje: guarda os que ja apareceram; quando nenhum de hoje sobrar, parabens
+    const LSH='porao-hoje-'+hoje; let vistos=[];try{vistos=JSON.parse(localStorage.getItem(LSH)||'[]')}catch(_){}
+    const deHoje=r.vendas.filter(v=>v.despacho&&v.despacho<=hoje).map(v=>v.sid);
+    vistos=[...new Set([...vistos,...deHoje])];try{localStorage.setItem(LSH,JSON.stringify(vistos))}catch(_){}
+    const faltam=new Set(deHoje).size, feitos=vistos.length-faltam;
+    $('vparabens').hidden=parado||faltam>0||ag.getDay()===0;
+    $('vparabens').innerHTML=feitos>0?`<b>Tudo enviado por hoje!</b>${feitos} ${feitos===1?'pacote despachado':'pacotes despachados'}. Valeu demais!`:'<b>Nada para enviar hoje.</b>Dia tranquilo.';
+    $('vparado').textContent=m?`Lista parada desde ${r.em}. Confira se o computador está ligado e com a expedição aberta.`:'O computador ainda não mandou as vendas. Confira se ele está ligado e com a expedição aberta.';
+    $('vinfo').textContent=r.vendas.length?`${new Set(r.vendas.map(v=>v.sid)).size} envios em aberto · atualizado pelo computador às ${r.em||'?'}`:'Nenhuma venda para embalar. Atualizado às '+(r.em||'?');
+    $('vdias').innerHTML=dias.map(d=>{
+      let rot='Sem data de envio',cls='out';
+      if(d){const dt=new Date(d+'T12:00');const amanha=new Date(Date.now()+864e5);const am=`${amanha.getFullYear()}-${String(amanha.getMonth()+1).padStart(2,'0')}-${String(amanha.getDate()).padStart(2,'0')}`;
+        rot=(d<hoje?'ATRASADO · ':d===hoje?'HOJE · ':d===am?'AMANHÃ · ':'')+'enviar até '+DIAS[dt.getDay()]+' '+d.slice(8,10)+'/'+d.slice(5,7);cls=d<=hoje?'':d===am?'am':'out'}
+      const vs=g[d].sort((a,b)=>a.local<b.local?-1:1);
+      return `<div class="dia ${cls}"><h2>${esc(rot)}</h2><ul id="vlista">${vs.map(v=>`<li class="ven"><img class="vc" data-isbn="${esc(v.isbn)}" alt="" referrerpolicy="no-referrer" hidden><span class="loc${/^N[ÃA]O /.test(v.local)||!v.local?' sl':''}">${/^N[ÃA]O /.test(v.local)||!v.local?'sem local':esc(v.local)}</span><span class="x">${esc(v.qtd)}x ${esc(v.titulo)}<div>${esc(String(v.situacao).replace(/ · pronto até \d{1,2}:\d{2}/,''))} · envio ${esc(v.sid)}</div></span></li>`).join('')}</ul></div>`}).join('');
+    document.querySelectorAll('#vdias img.vc').forEach(im=>{const k=im.dataset.isbn;if(k)carregarCapa(im,k,()=>im.isConnected)});
+  }catch(_){$('vinfo').textContent='Sem conexão com a planilha. Tento de novo em 1 minuto.'}
+}
+$('vdias').addEventListener('change',async e=>{
+  const c=e.target.closest('input[data-sid]'); if(!c) return;
+  const sid=c.dataset.sid; document.querySelectorAll(`input[data-sid="${CSS.escape(sid)}"]`).forEach(x=>{x.checked=c.checked;x.closest('li').classList.toggle('ok',c.checked)});
+  await enviar({acao:'embalado',sid,valor:c.checked,quando:agora()});
+});
+setInterval(()=>{if(!$('vvendas').hidden)carregarVendas()},60000);
+$('fsync').addEventListener('submit',e=>{e.preventDefault();SYNC=$('syncurl').value.trim();CHAVE=$('syncchave').value.trim();try{localStorage.setItem(LSU,SYNC);localStorage.setItem('porao-sync-chave',CHAVE)}catch(_){};st(SYNC?'conectando...':'desligado');sincronizar()});
+setInterval(sincronizar,60000);
+
+$('fnota').addEventListener('submit',async e=>{
+  e.preventDefault(); if(!atual) return;
+  tocar();
+  if(atual.novo) atual.titulo=$('nn').value.trim()||atual.titulo;
+  const n={...atual,sessao:sessao.id,id:Date.now()+'-'+Math.random().toString(36).slice(2,7),qtd:+$('nq').value||0,local:$('nl').value.trim().toUpperCase(),obs:[$('nm').checked?'MANCHINHAS':'',$('no').value.trim()].filter(Boolean).join(' · '),em:agora()};
+  notas.push(n); desenhar(); salvarLocal();
+  enviar({acao:'add',notas:[n]}).then(ok=>{if(ok){n.sync=true;salvarLocal()}});
+  $('res').style.display='none'; atual=null;
+  msg('Anotado: '+n.qtd+'x em '+(n.local||'sem local'));
+  document.getElementById('vbox').style.display==='block'?$('vbox').scrollIntoView({behavior:'smooth'}):scrollTo({top:0,behavior:'smooth'});
+});
+$('lista').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-id]'); if(!b) return;
+  const id=b.dataset.id; notas=notas.filter(n=>n.id!==id); desenhar(); salvarLocal(); enviar({acao:'del',id});
+});
+function tabela(lista){
+  lista=lista||daSessao(sessao.id);
+  const cab='ISBN\tTítulo\tQtd contada\tQtd sistema\tQtd ML\tLocal\tLocal sistema\tNovo\tObs\tQuando';
+  const linhas=lista.map(n=>[n.isbn,n.titulo,n.qtd,n.qtd_sistema,n.qtd_ml??'',n.local,n.local_sistema,n.novo?'sim':'',n.obs,n.em].join('\t'));
+  return [cab,...linhas].join('\n');
+}
+async function copiar(id){try{await navigator.clipboard.writeText(tabela(daSessao(id)));marcar(id);msg('Tabela copiada. Cole no Excel ou me mande.')}catch(_){msg('Não deu para copiar aqui.')}}
+function marcar(id){exportadas[id]=agora();try{localStorage.setItem(LSE,JSON.stringify(exportadas))}catch(_){};desenharHist()}
+$('copiar').addEventListener('click',()=>copiar(sessao.id));
+$('baixar').addEventListener('click',()=>baixar(sessao.id));
+$('hlista').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.r){continuar(b.dataset.r);return}
+  b.dataset.b?baixar(b.dataset.b):copiar(b.dataset.c)});
+function continuar(id){
+  const ns=daSessao(id);
+  sessao={id,inicio:ns.map(n=>n.em).sort()[0]||agora(),ultimo:Date.now()};
+  try{localStorage.setItem(LSS,JSON.stringify(sessao))}catch(_){}
+  desenhar(); msg('Sessão de '+fmt(sessao.inicio)+' retomada. A que estava aberta foi para o histórico.'); scrollTo({top:0,behavior:'smooth'});
+}
+$('novasessao').addEventListener('click',()=>{if(!daSessao(sessao.id).length){msg('Esta sessão ainda está vazia.');return}novaSessao();desenhar();msg('Nova sessão começada. A anterior está no histórico.');scrollTo({top:0,behavior:'smooth'})});
+function baixar(id){
+  const ns=daSessao(id); if(!ns.length){msg('Nada para baixar.');return}
+  const csv='\ufeff'+tabela(ns).split('\n').map(l=>l.split('\t').map(c=>'"'+c.replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  const d=new Date(),p=n=>String(n).padStart(2,'0');a.download=`porao_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.csv`;
+  document.body.appendChild(a);a.click();a.remove(); marcar(id);
+}
+
+// dados
+try{notas=JSON.parse(localStorage.getItem(LS)||'[]')}catch(_){notas=[]}
+try{exportadas=JSON.parse(localStorage.getItem(LSE)||'{}')}catch(_){exportadas={}}
+try{sessao=JSON.parse(localStorage.getItem(LSS)||'null')}catch(_){sessao=null}
+// sessao nova se nao houver uma, ou se a ultima ficou parada mais de 6 horas
+if(!sessao||(sessao.ultimo&&Date.now()-sessao.ultimo>6*3600e3)) novaSessao();
+desenhar();
+$('syncurl').value=SYNC; $('syncchave').value=CHAVE; sincronizar();
+// dados atualizados pelo PC (livros, locais, anuncios do ML), sem depender do GitHub
+async function dadosDoPC(){
+  if(!SYNC) return;
+  try{
+    const r=await fetch(Q('aba=arquivo&nome=porao_dados.json')).then(r=>r.json());
+    if(r&&r.livros&&Object.keys(r.livros).length){LIVROS=r.livros;INDICE=null;if(r.anuncios)ANUN=r.anuncios;$('base').textContent=Object.keys(LIVROS).length.toLocaleString('pt-BR')+' livros · base de '+(r.em||'?')}
+  }catch(_){}
+}
+dadosDoPC();
+{let ab='v';try{ab=localStorage.getItem('porao-aba')||'v'}catch(_){};aba(ab==='v')}
+Promise.resolve(JSON.parse(document.getElementById('dados').textContent)).then(j=>{LIVROS=j;$('base').textContent=Object.keys(j).length?Object.keys(j).length.toLocaleString('pt-BR')+' livros na base':'carregando livros...'}).catch(()=>msg('Não carreguei a base de livros.'));
+}
+</script>
+</body>
+</html>
