@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 #sugs b{color:var(--blue);margin-right:8px}
 #msg{min-height:22px;font-size:14px;color:var(--mut);margin:8px 2px}
 </style>
-<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 22/12 12:30</small></span></div>
+<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 22/12 13:20</small></span></div>
 <style>
 #abas{display:flex;gap:8px;margin:0 0 14px}
 #abas button{flex:1;background:var(--card);color:var(--ink)}
@@ -235,6 +235,7 @@ function capa(k){const im=$('rcapa');im.removeAttribute('src');carregarCapa(im,k
 function msg(t){$('msg').textContent=t}
 
 function mostrar(cod){
+  if(!DADOS_OK&&SYNC){PENDENTE=cod;msg('Carregando a base de livros... o resultado aparece sozinho em alguns segundos.');return}
   const {k,v}=achar(cod);
   if(!k){msg('Código vazio.');return}
   atual={isbn:k,titulo:v?v[0]:'',local_sistema:v?v[1]:'',qtd_sistema:v?v[2]:0,novo:!v};
@@ -490,16 +491,28 @@ if(!sessao||(sessao.ultimo&&Date.now()-sessao.ultimo>6*3600e3)) novaSessao();
 desenhar();
 $('syncurl').value=SYNC; $('syncchave').value=CHAVE; sincronizar();
 // dados atualizados pelo PC (livros, locais, anuncios do ML), sem depender do GitHub
+let DADOS_OK=false, PENDENTE=null;
+function usarDados(r,fonte){
+  if(!(r&&r.livros&&Object.keys(r.livros).length)) return false;
+  LIVROS=r.livros;INDICE=null;if(r.anuncios)ANUN=r.anuncios;DADOS_OK=true;
+  $('base').textContent=Object.keys(LIVROS).length.toLocaleString('pt-BR')+' livros · base de '+(r.em||'?')+(fonte==='cache'?' (atualizando...)':'');
+  if(PENDENTE){const c=PENDENTE;PENDENTE=null;mostrar(c)}
+  return true;
+}
 async function dadosDoPC(){
   if(!SYNC) return;
+  // 1) abre na hora a ultima base guardada no celular
+  try{if(window.caches){const c=await caches.open('porao');const m=await c.match('dados');if(m&&!DADOS_OK)usarDados(await m.json(),'cache')}}catch(_){}
+  // 2) busca a base nova do PC e guarda para a proxima vez
   try{
-    const r=await fetch(Q('aba=arquivo&nome=porao_dados.json')).then(r=>r.json());
-    if(r&&r.livros&&Object.keys(r.livros).length){LIVROS=r.livros;INDICE=null;if(r.anuncios)ANUN=r.anuncios;$('base').textContent=Object.keys(LIVROS).length.toLocaleString('pt-BR')+' livros · base de '+(r.em||'?')}
+    const txt=await fetch(Q('aba=arquivo&nome=porao_dados.json')).then(r=>r.text());
+    const r=JSON.parse(txt);
+    if(usarDados(r,'pc')){try{if(window.caches)(await caches.open('porao')).put('dados',new Response(txt,{headers:{'Content-Type':'application/json'}}))}catch(_){}}
   }catch(_){}
 }
 dadosDoPC();
 {let ab='v';try{ab=localStorage.getItem('porao-aba')||'v'}catch(_){};aba(ab==='v')}
-Promise.resolve(JSON.parse(document.getElementById('dados').textContent)).then(j=>{LIVROS=j;$('base').textContent=Object.keys(j).length?Object.keys(j).length.toLocaleString('pt-BR')+' livros na base':'carregando livros...'}).catch(()=>msg('Não carreguei a base de livros.'));
+Promise.resolve(JSON.parse(document.getElementById('dados').textContent)).then(j=>{if(DADOS_OK)return;LIVROS=j;$('base').textContent=Object.keys(j).length?Object.keys(j).length.toLocaleString('pt-BR')+' livros na base':'carregando livros...'}).catch(()=>msg('Não carreguei a base de livros.'));
 }
 </script>
 </body>
