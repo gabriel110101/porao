@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 #sugs b{color:var(--blue);margin-right:8px}
 #msg{min-height:22px;font-size:14px;color:var(--mut);margin:8px 2px}
 </style>
-<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 22/12 13:20</small></span></div>
+<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 22/12 13:45</small></span></div>
 <style>
 #abas{display:flex;gap:8px;margin:0 0 14px}
 #abas button{flex:1;background:var(--card);color:var(--ink)}
@@ -339,15 +339,18 @@ function desenhar(){
   $('sessinfo').textContent='Começou em '+fmt(sessao.inicio);
   desenharHist();
 }
-function fmt(em){return em?em.slice(8,10)+'/'+em.slice(5,7)+' às '+em.slice(11,16):''}
+// a planilha do Google as vezes devolve a data como "Tue Dec 22 2026 09:09:00 GMT-0300": volta para "2026-12-22 09:09"
+function normEm(s){s=String(s||'');if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,16);const d=new Date(s);if(isNaN(d))return s;const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+function fmt(em){em=normEm(em);return em?em.slice(8,10)+'/'+em.slice(5,7)+' às '+em.slice(11,16):''}
+function periodo(ns){const t=ns.map(n=>normEm(n.em)).sort();if(!t.length)return '';const a=t[0],b=t[t.length-1];return a.slice(8,10)+'/'+a.slice(5,7)+(a.slice(0,10)===b.slice(0,10)?', das '+a.slice(11,16)+' às '+b.slice(11,16):' '+a.slice(11,16)+' até '+b.slice(8,10)+'/'+b.slice(5,7)+' '+b.slice(11,16))}
 function sessoes(){
   const g={};
   for(const n of notas){const k=n.sessao||'antigas';(g[k]=g[k]||[]).push(n)}
-  return Object.entries(g).map(([id,ns])=>({id,ns,inicio:ns.map(n=>n.em).sort()[0]})).sort((a,b)=>a.inicio<b.inicio?1:-1);
+  return Object.entries(g).map(([id,ns])=>({id,ns,inicio:ns.map(n=>normEm(n.em)).sort()[0]})).sort((a,b)=>a.inicio<b.inicio?1:-1);
 }
 function desenharHist(){
   const ss=sessoes().filter(x=>x.id!==sessao.id);
-  $('hlista').innerHTML=ss.length?ss.map(x=>{const un=x.ns.reduce((s,n)=>s+(+n.qtd||0),0);return `<li><span><b>${esc(fmt(x.inicio))}</b><small>${x.ns.length} títulos · ${un} livros · </small>${exportadas[x.id]?'<small class="ok">baixada</small>':'<small class="pend">não baixada</small>'}</span><span><button data-r="${esc(x.id)}">Continuar</button> <button data-b="${esc(x.id)}">Baixar</button> <button data-c="${esc(x.id)}">Copiar</button></span></li>`}).join(''):'<li><small>Nenhuma sessão anterior.</small></li>';
+  $('hlista').innerHTML=ss.length?ss.map(x=>{const un=x.ns.reduce((s,n)=>s+(+n.qtd||0),0);return `<li><span><b>${esc(periodo(x.ns))}</b><small>${x.ns.length} títulos · ${un} livros${exportadas[x.id]?' · </small><small class="ok">baixada '+esc(fmt(exportadas[x.id]))+'</small>':'</small>'}</span><span><button data-r="${esc(x.id)}">Continuar</button> <button data-b="${esc(x.id)}">Baixar</button> <button data-c="${esc(x.id)}">Copiar</button></span></li>`}).join(''):'<li><small>Nenhuma sessão anterior.</small></li>';
 }
 function agora(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
 function salvarLocal(){try{localStorage.setItem(LS,JSON.stringify(notas))}catch(_){}}
@@ -371,7 +374,7 @@ async function sincronizar(){
     const pendentes=notas.filter(n=>!ids.has(String(n.id)));
     if(pendentes.length && await enviar({acao:'add',notas:pendentes})) pendentes.forEach(n=>n.sync=true);
     for(const r of remoto){
-      if(!meus.has(String(r.id))) notas.push({...r,isbn:String(r.isbn),qtd:+r.qtd||0,qtd_sistema:+r.qtd_sistema||0,novo:r.novo==='sim'||r.novo===true,sync:true});
+      if(!meus.has(String(r.id))) notas.push({...r,em:normEm(r.em),isbn:String(r.isbn),qtd:+r.qtd||0,qtd_sistema:+r.qtd_sistema||0,novo:r.novo==='sim'||r.novo===true,sync:true});
     }
     notas.forEach(n=>{if(ids.has(String(n.id)))n.sync=true});
     salvarLocal(); desenhar(); st('ligado, atualizado às '+agora().slice(11));
@@ -469,7 +472,7 @@ $('hlista').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   b.dataset.b?baixar(b.dataset.b):copiar(b.dataset.c)});
 function continuar(id){
   const ns=daSessao(id);
-  sessao={id,inicio:ns.map(n=>n.em).sort()[0]||agora(),ultimo:Date.now()};
+  sessao={id,inicio:ns.map(n=>normEm(n.em)).sort()[0]||agora(),ultimo:Date.now()};
   try{localStorage.setItem(LSS,JSON.stringify(sessao))}catch(_){}
   desenhar(); msg('Sessão de '+fmt(sessao.inicio)+' retomada. A que estava aberta foi para o histórico.'); scrollTo({top:0,behavior:'smooth'});
 }
@@ -485,6 +488,7 @@ function baixar(id){
 // dados
 try{notas=JSON.parse(localStorage.getItem(LS)||'[]')}catch(_){notas=[]}
 try{exportadas=JSON.parse(localStorage.getItem(LSE)||'{}')}catch(_){exportadas={}}
+notas.forEach(n=>{n.em=normEm(n.em)});
 try{sessao=JSON.parse(localStorage.getItem(LSS)||'null')}catch(_){sessao=null}
 // sessao nova se nao houver uma, ou se a ultima ficou parada mais de 6 horas
 if(!sessao||(sessao.ultimo&&Date.now()-sessao.ultimo>6*3600e3)) novaSessao();
