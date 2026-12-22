@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 #sugs b{color:var(--blue);margin-right:8px}
 #msg{min-height:22px;font-size:14px;color:var(--mut);margin:8px 2px}
 </style>
-<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 20/12 22:35</small></span></div>
+<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 22/12 12:30</small></span></div>
 <style>
 #abas{display:flex;gap:8px;margin:0 0 14px}
 #abas button{flex:1;background:var(--card);color:var(--ink)}
@@ -112,6 +112,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
     <div class="row"><label for="nq">Contei</label><div class="qtd"><button type="button" id="menos" aria-label="Menos um">−</button><input id="nq" inputmode="numeric" value="1"><button type="button" id="mais" aria-label="Mais um">+</button></div></div>
     <div class="row"><label for="nl">Local</label><input class="t" id="nl" autocomplete="off" placeholder="ex.: E13"></div>
     <div class="row"><label for="nm">Estado</label><label style="width:auto;display:flex;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="nm" style="width:24px;height:24px"> tem manchinhas</label></div>
+    <div class="row" id="rowreat" hidden><label for="nr">ML</label><label style="width:auto;display:flex;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="nr" style="width:24px;height:24px"> reativar no ML com a quantidade de "Contei"</label></div>
     <div class="row"><label for="no">Obs.</label><input class="t" id="no" autocomplete="off" placeholder="opcional"></div>
     <button id="anotar">Anotar</button>
   </form>
@@ -256,6 +257,8 @@ function mostrar(cod){
     const cor=nota==='perfeita'?'bom':nota.startsWith('boa')?'':'ruim';
     const stx=status==='paused'?((sub||[]).includes('out_of_stock')||est===0?'<span class="ruim"><b>PAUSADO, sem estoque</b></span>':'<span class="ruim"><b>PAUSADO</b></span>'):status==='active'?'<span class="bom"><b>ATIVO</b></span>':esc(status||'?');
     return `<div class="a"><b>${tipo==='CATALOGO'?'Catálogo':'Anúncio próprio'}</b> · ${esc(mlb)}<br>Mercado Livre: ${stx} · <b>${est??'?'}</b> em estoque<br>Descrição: <span class="${cor}"><b>${esc(nota)}</b></span>${prob.length?'<br><small>'+prob.map(esc).join(' · ')+'</small>':''}<br><b>${esc(fazer(nota))}</b>${tipo==='CATALOGO'&&nota!=='perfeita'?' <small>(catálogo: vira sugestão de correção)</small>':''}${prev?'<p>'+esc(prev)+'</p>':''}</div>`}).join(''):'<div class="a"><b>Sem anúncio ativo</b> no Mercado Livre <small>(ou ainda não conferido)</small></div>'):'';
+  const semVenda=an.length&&!an.some(a=>a[5]==='active'&&(+a[6]||0)>0);
+  $('rowreat').hidden=!semVenda; $('nr').checked=!!semVenda;
   $('fotos').hidden=false; $('fotost').textContent='';
   $('rownome').hidden=!!v; $('meli').hidden=!!v||!!(ANUN[k]||[]).length; $('meli1').href='https://www.mercadolivre.com.br/anuncios/lista?search='+k; $('meli2').href='https://lista.mercadolivre.com.br/'+k; $('nn').value=''; $('nm').checked=false; $('nq').value=1; $('nl').value=v?(v[1].split(' / ')[0]||''):''; $('no').value='';
   msg(''); $('isbn').value='';
@@ -439,7 +442,7 @@ $('fnota').addEventListener('submit',async e=>{
   e.preventDefault(); if(!atual) return;
   tocar();
   if(atual.novo) atual.titulo=$('nn').value.trim()||atual.titulo;
-  const n={...atual,sessao:sessao.id,id:Date.now()+'-'+Math.random().toString(36).slice(2,7),qtd:+$('nq').value||0,local:$('nl').value.trim().toUpperCase(),obs:[$('nm').checked?'MANCHINHAS':'',$('no').value.trim()].filter(Boolean).join(' · '),em:agora()};
+  const n={...atual,sessao:sessao.id,id:Date.now()+'-'+Math.random().toString(36).slice(2,7),qtd:+$('nq').value||0,local:$('nl').value.trim().toUpperCase(),obs:[!$('rowreat').hidden&&$('nr').checked?'REATIVAR':'',$('nm').checked?'MANCHINHAS':'',$('no').value.trim()].filter(Boolean).join(' · '),em:agora()};
   notas.push(n); desenhar(); salvarLocal();
   enviar({acao:'add',notas:[n]}).then(ok=>{if(ok){n.sync=true;salvarLocal()}});
   $('res').style.display='none'; atual=null;
