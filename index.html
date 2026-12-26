@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 #sugs b{color:var(--blue);margin-right:8px}
 #msg{min-height:22px;font-size:14px;color:var(--mut);margin:8px 2px}
 </style>
-<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 26/12 12:15</small></span></div>
+<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 26/12 12:25</small></span></div>
 <style>
 #abas{display:flex;gap:8px;margin:0 0 14px}
 #abas button{flex:1;background:var(--card);color:var(--ink)}
@@ -59,6 +59,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 .pac{border:3px solid var(--blue);border-radius:12px;padding:0 10px;margin:10px 0}
 .pac>b{display:block;color:var(--blue);font-size:15px;padding-top:8px}
 .pac .ven:last-child{border-bottom:0}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px}
+#zoom img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;background:#fff}
+#rcapa,.ven .vc{cursor:zoom-in}
 #vparado{background:var(--red);color:#fff;font-weight:700;padding:12px 14px;border-radius:10px;margin-bottom:10px}
 </style>
 <div id="abas" role="tablist"><button id="tabv" role="tab" aria-selected="true">Vendas para embalar</button><button id="tabp" role="tab" aria-selected="false">Porão</button></div>
@@ -176,6 +179,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
   <form id="fsync"><input id="syncurl" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec" aria-label="Endereço da planilha"><input id="syncchave" type="password" autocomplete="off" placeholder="senha" aria-label="Senha da planilha" style="flex:0 0 30%"><button>Salvar</button></form>
 </section>
 </main>
+<div id="zoom" hidden><img alt="Capa ampliada" referrerpolicy="no-referrer"></div>
 
 <script type="application/json" id="dados">{}</script>
 <script type="application/json" id="anuncios">{}</script>
@@ -537,6 +541,14 @@ async function dadosDoPC(){
 }
 dadosDoPC();
 {let ab='v';try{ab=localStorage.getItem('porao-aba')||'v'}catch(_){};aba(ab==='v')}
+// toque na capa: abre grande; toque de novo fecha
+function maior(u){return /mlstatic\.com\/D_/.test(u)?u.replace(/-[A-Z]\.(jpg|webp)$/,'-F.$1'):u}
+document.addEventListener('click',e=>{
+  const im=e.target.closest('#rcapa,.ven img.vc');
+  if(im&&im.src&&!im.hidden){const z=$('zoom'),zi=z.querySelector('img');zi.onerror=()=>{zi.onerror=null;zi.src=im.src};zi.src=maior(im.src);z.hidden=false;return}
+  if(e.target.closest('#zoom'))$('zoom').hidden=true;
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('zoom').hidden=true});
 Promise.resolve(JSON.parse(document.getElementById('dados').textContent)).then(j=>{if(DADOS_OK)return;LIVROS=j;$('base').textContent=Object.keys(j).length?Object.keys(j).length.toLocaleString('pt-BR')+' livros na base':'carregando livros...'}).catch(()=>msg('Não carreguei a base de livros.'));
 }
 </script>
