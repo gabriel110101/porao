@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 #sugs b{color:var(--blue);margin-right:8px}
 #msg{min-height:22px;font-size:14px;color:var(--mut);margin:8px 2px}
 </style>
-<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 22/12 13:45</small></span></div>
+<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 26/12 11:40</small></span></div>
 <style>
 #abas{display:flex;gap:8px;margin:0 0 14px}
 #abas button{flex:1;background:var(--card);color:var(--ink)}
@@ -55,6 +55,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 #vinfo{font-size:13px;color:var(--mut)}
 #vparabens{background:var(--green);color:#fff;padding:16px;border-radius:12px;margin-bottom:12px;font-size:17px}
 #vparabens b{display:block;font-size:24px;line-height:1.15;margin-bottom:4px}
+.tag.ap{background:var(--green);color:#fff}.tag.esp{background:var(--amber);color:#000}.tag.nenv{background:var(--red);color:#fff}
+.pac{border:3px solid var(--blue);border-radius:12px;padding:0 10px;margin:10px 0}
+.pac>b{display:block;color:var(--blue);font-size:15px;padding-top:8px}
+.pac .ven:last-child{border-bottom:0}
 #vparado{background:var(--red);color:#fff;font-weight:700;padding:12px 14px;border-radius:10px;margin-bottom:10px}
 </style>
 <div id="abas" role="tablist"><button id="tabv" role="tab" aria-selected="true">Vendas para embalar</button><button id="tabp" role="tab" aria-selected="false">Porão</button></div>
@@ -329,13 +333,16 @@ if(!window.isSecureContext)msg('A câmera só funciona com o site no ar (gabaman
 $('foto').addEventListener('click',()=>{ $('vbox').style.display==='block'?desligar():ligar() });
 
 // anotacoes
+let APL={ids:{}};try{APL=JSON.parse(localStorage.getItem('porao-aplicadas')||'{"ids":{}}')}catch(_){}
+function estado(n){const a=(APL.ids||{})[String(n.id)];if(a)return {k:'ap',t:'aplicado '+(a.q==='antes'?'antes':a.q),r:a.r||''};if(!n.sync)return {k:'nenv',t:'não enviado'};return {k:'esp',t:'esperando o computador'}}
 function daSessao(id){return notas.filter(n=>(n.sessao||'antigas')===id)}
 function desenhar(){
   const atuais=daSessao(sessao.id);
   const ord=[...atuais].sort((a,b)=>b.em<a.em?-1:1);
-  $('lista').innerHTML=ord.map(n=>`<li><span class="l">${esc(n.local||'?')}</span><span class="x">${esc(n.qtd)}x ${esc(n.titulo||'(sem título)')}${n.novo?'<span class="tag">novo</span>':''}${n.local&&n.local_sistema&&!n.local_sistema.split(' / ').includes(n.local)?'<span class="tag">mudou de local</span>':''}${n.qtd_ml!==''&&n.qtd_ml!=null&&+n.qtd_ml!==+n.qtd?'<span class="tag">ML '+esc(n.qtd_ml)+'</span>':''}<div>${esc(n.isbn)} · ${esc(n.em.slice(11,16))}${n.obs?' · '+esc(n.obs):''}</div></span><button data-id="${esc(n.id)}" aria-label="Apagar">×</button></li>`).join('');
+  $('lista').innerHTML=ord.map(n=>`<li><span class="l">${esc(n.local||'?')}</span><span class="x">${esc(n.qtd)}x ${esc(n.titulo||'(sem título)')}${n.novo?'<span class="tag">novo</span>':''}${n.local&&n.local_sistema&&!n.local_sistema.split(' / ').includes(n.local)?'<span class="tag">mudou de local</span>':''}${n.qtd_ml!==''&&n.qtd_ml!=null&&+n.qtd_ml!==+n.qtd?'<span class="tag">ML '+esc(n.qtd_ml)+'</span>':''}${(e=>`<span class="tag ${e.k}"${e.r?' title="'+esc(e.r)+'"':''}>${esc(e.t)}</span>`)(estado(n))}<div>${esc(n.isbn)} · ${esc(n.em.slice(11,16))}${n.obs?' · '+esc(n.obs):''}</div></span><button data-id="${esc(n.id)}" aria-label="Apagar">×</button></li>`).join('');
   const un=atuais.reduce((s,n)=>s+(+n.qtd||0),0);
-  $('tot').textContent=atuais.length?`${atuais.length} títulos · ${un} livros`:'Nada anotado nesta sessão ainda.';
+  const esp=atuais.filter(n=>estado(n).k!=='ap').length;
+  $('tot').textContent=atuais.length?`${atuais.length} títulos · ${un} livros · `+(esp?`${esp} esperando o computador`:'tudo aplicado'):'Nada anotado nesta sessão ainda.';
   $('sessinfo').textContent='Começou em '+fmt(sessao.inicio);
   desenharHist();
 }
@@ -350,7 +357,7 @@ function sessoes(){
 }
 function desenharHist(){
   const ss=sessoes().filter(x=>x.id!==sessao.id);
-  $('hlista').innerHTML=ss.length?ss.map(x=>{const un=x.ns.reduce((s,n)=>s+(+n.qtd||0),0);return `<li><span><b>${esc(periodo(x.ns))}</b><small>${x.ns.length} títulos · ${un} livros${exportadas[x.id]?' · </small><small class="ok">baixada '+esc(fmt(exportadas[x.id]))+'</small>':'</small>'}</span><span><button data-r="${esc(x.id)}">Continuar</button> <button data-b="${esc(x.id)}">Baixar</button> <button data-c="${esc(x.id)}">Copiar</button></span></li>`}).join(''):'<li><small>Nenhuma sessão anterior.</small></li>';
+  $('hlista').innerHTML=ss.length?ss.map(x=>{const un=x.ns.reduce((s,n)=>s+(+n.qtd||0),0);const esp=x.ns.filter(n=>estado(n).k!=='ap').length;return `<li><span><b>${esc(periodo(x.ns))}</b><small>${x.ns.length} títulos · ${un} livros</small> ${esp?`<span class="tag esp">${esp} esperando o computador</span>`:'<span class="tag ap">tudo aplicado</span>'}</span><span><button data-r="${esc(x.id)}">Continuar</button> <button data-b="${esc(x.id)}">Baixar</button> <button data-c="${esc(x.id)}">Copiar</button></span></li>`}).join(''):'<li><small>Nenhuma sessão anterior.</small></li>';
 }
 function agora(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
 function salvarLocal(){try{localStorage.setItem(LS,JSON.stringify(notas))}catch(_){}}
@@ -377,7 +384,8 @@ async function sincronizar(){
       if(!meus.has(String(r.id))) notas.push({...r,em:normEm(r.em),isbn:String(r.isbn),qtd:+r.qtd||0,qtd_sistema:+r.qtd_sistema||0,novo:r.novo==='sim'||r.novo===true,sync:true});
     }
     notas.forEach(n=>{if(ids.has(String(n.id)))n.sync=true});
-    salvarLocal(); desenhar(); st('ligado, atualizado às '+agora().slice(11));
+    try{const a=await fetch(Q('aba=arquivo&nome=porao_aplicadas.json')).then(r=>r.json());if(a&&a.ids){APL=a;try{localStorage.setItem('porao-aplicadas',JSON.stringify(a))}catch(_){}}}catch(_){}
+    salvarLocal(); desenhar(); st('ligado, atualizado às '+agora().slice(11)+(APL.em?' · computador aplicou pela última vez em '+APL.em:''));
   }catch(_){st('sem conexão com a planilha (tento de novo em 1 minuto)')}
   sincronizando=false;
 }
@@ -429,7 +437,10 @@ async function carregarVendas(){
       if(d){const dt=new Date(d+'T12:00');const amanha=new Date(Date.now()+864e5);const am=`${amanha.getFullYear()}-${String(amanha.getMonth()+1).padStart(2,'0')}-${String(amanha.getDate()).padStart(2,'0')}`;
         rot=(d<hoje?'ATRASADO · ':d===hoje?'HOJE · ':d===am?'AMANHÃ · ':'')+'enviar até '+DIAS[dt.getDay()]+' '+d.slice(8,10)+'/'+d.slice(5,7);cls=d<=hoje?'':d===am?'am':'out'}
       const vs=g[d].sort((a,b)=>a.local<b.local?-1:1);
-      return `<div class="dia ${cls}"><h2>${esc(rot)}</h2><ul id="vlista">${vs.map(v=>`<li class="ven"><img class="vc" data-isbn="${esc(v.isbn)}" alt="" referrerpolicy="no-referrer" hidden><span class="loc${/^N[ÃA]O /.test(v.local)||!v.local?' sl':''}">${/^N[ÃA]O /.test(v.local)||!v.local?'sem local':esc(v.local)}</span><span class="x">${esc(v.qtd)}x ${esc(v.titulo)}<div>${esc(String(v.situacao).replace(/ · pronto até \d{1,2}:\d{2}/,''))} · envio ${esc(v.sid)}</div></span></li>`).join('')}</ul></div>`}).join('');
+      const item=v=>`<li class="ven"><img class="vc" data-isbn="${esc(v.isbn)}" alt="" referrerpolicy="no-referrer" hidden><span class="loc${/^N[ÃA]O /.test(v.local)||!v.local?' sl':''}">${/^N[ÃA]O /.test(v.local)||!v.local?'sem local':esc(v.local)}</span><span class="x">${esc(v.qtd)}x ${esc(v.titulo)}<div>${esc(String(v.situacao).replace(/ · pronto até \d{1,2}:\d{2}/,''))} · envio ${esc(v.sid)}</div></span></li>`;
+      // livros do mesmo envio vao no mesmo pacote: ficam juntos numa caixa
+      const pac={},ordem=[];for(const v of vs){if(!pac[v.sid]){pac[v.sid]=[];ordem.push(v.sid)}pac[v.sid].push(v)}
+      return `<div class="dia ${cls}"><h2>${esc(rot)}</h2><ul id="vlista">${ordem.map(sid=>{const it=pac[sid];if(it.length<2)return item(it[0]);const un=it.reduce((s,v)=>s+(+v.qtd||0),0);return `<li class="pac"><b>MESMO PACOTE · ${it.length} títulos, ${un} livros</b><ul style="list-style:none;margin:0;padding:0">${it.map(item).join('')}</ul></li>`}).join('')}</ul></div>`}).join('');
     document.querySelectorAll('#vdias img.vc').forEach(im=>{const k=im.dataset.isbn;if(k)carregarCapa(im,k,()=>im.isConnected)});
   }catch(_){$('vinfo').textContent='Sem conexão com a planilha. Tento de novo em 1 minuto.'}
 }
