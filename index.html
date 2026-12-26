@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 #sugs b{color:var(--blue);margin-right:8px}
 #msg{min-height:22px;font-size:14px;color:var(--mut);margin:8px 2px}
 </style>
-<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 26/12 11:55</small></span></div>
+<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 26/12 12:05</small></span></div>
 <style>
 #abas{display:flex;gap:8px;margin:0 0 14px}
 #abas button{flex:1;background:var(--card);color:var(--ink)}
@@ -212,24 +212,30 @@ async function procurarTitulo(k){
   else{$('rtit').innerHTML='Não achei o nome na internet. Digite abaixo ou <a href="https://www.google.com/search?q='+k+'" target="_blank" rel="noopener">Pesquisar no Google</a>'}
 }
 // capa: Di Livros (melhor para livros brasileiros), Open Library, Google Livros e, por ultimo, a foto do anuncio do ML
-function fontesCapa(k){
-  const f=[];
+// ISBN-10 vira ISBN-13 (as capas sao procuradas pelo de 13)
+function isbn13(k){k=String(k||'').toUpperCase();if(!/^\d{9}[\dX]$/.test(k))return k;const b='978'+k.slice(0,9);let s=0;for(let i=0;i<12;i++)s+=(+b[i])*(i%2?3:1);return b+((10-s%10)%10)}
+const normT=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+let TIT=null,TIT_DE=null;
+function capasPorTitulo(t){if(!t)return [];if(TIT_DE!==ANUN){TIT={};TIT_DE=ANUN;for(const l of Object.values(ANUN))for(const a of l)if(a[8]&&a[9])(TIT[normT(a[9])]=TIT[normT(a[9])]||[]).push(a[8])}return TIT[normT(t)]||[]}
+function fontesCapa(k,t){
+  k=isbn13(k);const f=[];
   if(/^\d{13}$/.test(k)) f.push('https://www.dilivros.com.br/capas/'+k.slice(-3)+'/'+k+'.jpg','https://covers.openlibrary.org/b/isbn/'+k+'-M.jpg?default=false','gb');
-  return f.concat((ANUN[k]||[]).map(a=>a[8]).filter(Boolean));
+  const ml=(ANUN[k]||[]).map(a=>a[8]).filter(Boolean);
+  return f.concat(ml.length?ml:capasPorTitulo(t));
 }
 let ESPERA_CAPA=[];
-function carregarCapa(im,k,valido){
-  const fontes=fontesCapa(k); let i=0;
+function carregarCapa(im,k,valido,t){
+  const fontes=fontesCapa(k,t); let i=0;
   im.hidden=true;
   im.onload=()=>{if(im.naturalWidth>40&&valido())im.hidden=false;else tenta()};
   im.onerror=()=>tenta();
   async function tenta(){
     // a foto do anuncio do ML pode chegar depois (dados do PC ainda carregando): junta as que faltam
-    if(i>=fontes.length) for(const f of fontesCapa(k)) if(!fontes.includes(f)) fontes.push(f);
+    if(i>=fontes.length) for(const f of fontesCapa(k,t)) if(!fontes.includes(f)) fontes.push(f);
     if(!valido()||i>=fontes.length){if(valido()&&!DADOS_OK)ESPERA_CAPA.push(()=>{if(valido()&&im.hidden)tenta()});return}
     const f=fontes[i++];
     if(f==='gb'){
-      try{const r=await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:'+k).then(r=>r.json());
+      try{const r=await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:'+isbn13(k)).then(r=>r.json());
         const t=r.items?.[0]?.volumeInfo?.imageLinks?.thumbnail;
         if(t){im.src=t.replace('http://','https://');return}}catch(_){}
       return tenta();
@@ -440,11 +446,11 @@ async function carregarVendas(){
       if(d){const dt=new Date(d+'T12:00');const amanha=new Date(Date.now()+864e5);const am=`${amanha.getFullYear()}-${String(amanha.getMonth()+1).padStart(2,'0')}-${String(amanha.getDate()).padStart(2,'0')}`;
         rot=(d<hoje?'ATRASADO · ':d===hoje?'HOJE · ':d===am?'AMANHÃ · ':'')+'enviar até '+DIAS[dt.getDay()]+' '+d.slice(8,10)+'/'+d.slice(5,7);cls=d<=hoje?'':d===am?'am':'out'}
       const vs=g[d].sort((a,b)=>a.local<b.local?-1:1);
-      const item=v=>`<li class="ven"><img class="vc" data-isbn="${esc(v.isbn)}" alt="" referrerpolicy="no-referrer" hidden><span class="loc${/^N[ÃA]O /.test(v.local)||!v.local?' sl':''}">${/^N[ÃA]O /.test(v.local)||!v.local?'sem local':esc(v.local)}</span><span class="x">${esc(v.qtd)}x ${esc(v.titulo)}<div>${esc(String(v.situacao).replace(/ · pronto até \d{1,2}:\d{2}/,''))} · envio ${esc(v.sid)}</div></span></li>`;
+      const item=v=>`<li class="ven"><img class="vc" data-isbn="${esc(v.isbn)}" data-t="${esc(v.titulo)}" alt="" referrerpolicy="no-referrer" hidden><span class="loc${/^N[ÃA]O /.test(v.local)||!v.local?' sl':''}">${/^N[ÃA]O /.test(v.local)||!v.local?'sem local':esc(v.local)}</span><span class="x">${esc(v.qtd)}x ${esc(v.titulo)}<div>${esc(String(v.situacao).replace(/ · pronto até \d{1,2}:\d{2}/,''))} · envio ${esc(v.sid)}</div></span></li>`;
       // livros do mesmo envio vao no mesmo pacote: ficam juntos numa caixa
       const pac={},ordem=[];for(const v of vs){if(!pac[v.sid]){pac[v.sid]=[];ordem.push(v.sid)}pac[v.sid].push(v)}
       return `<div class="dia ${cls}"><h2>${esc(rot)} · ${ordem.length} ${ordem.length===1?'pacote':'pacotes'}</h2><ul id="vlista">${ordem.map(sid=>{const it=pac[sid];if(it.length<2)return item(it[0]);const un=it.reduce((s,v)=>s+(+v.qtd||0),0);return `<li class="pac"><b>MESMO PACOTE · ${it.length} títulos, ${un} livros</b><ul style="list-style:none;margin:0;padding:0">${it.map(item).join('')}</ul></li>`}).join('')}</ul></div>`}).join('');
-    document.querySelectorAll('#vdias img.vc').forEach(im=>{const k=im.dataset.isbn;if(k)carregarCapa(im,k,()=>im.isConnected)});
+    document.querySelectorAll('#vdias img.vc').forEach(im=>{const k=im.dataset.isbn;if(k)carregarCapa(im,k,()=>im.isConnected,im.dataset.t)});
   }catch(_){$('vinfo').textContent='Sem conexão com a planilha. Tento de novo em 1 minuto.'}
 }
 $('vdias').addEventListener('change',async e=>{
