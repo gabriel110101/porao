@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 #sugs b{color:var(--blue);margin-right:8px}
 #msg{min-height:22px;font-size:14px;color:var(--mut);margin:8px 2px}
 </style>
-<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 26/12 11:45</small></span></div>
+<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 26/12 11:55</small></span></div>
 <style>
 #abas{display:flex;gap:8px;margin:0 0 14px}
 #abas button{flex:1;background:var(--card);color:var(--ink)}
@@ -217,13 +217,16 @@ function fontesCapa(k){
   if(/^\d{13}$/.test(k)) f.push('https://www.dilivros.com.br/capas/'+k.slice(-3)+'/'+k+'.jpg','https://covers.openlibrary.org/b/isbn/'+k+'-M.jpg?default=false','gb');
   return f.concat((ANUN[k]||[]).map(a=>a[8]).filter(Boolean));
 }
+let ESPERA_CAPA=[];
 function carregarCapa(im,k,valido){
   const fontes=fontesCapa(k); let i=0;
   im.hidden=true;
   im.onload=()=>{if(im.naturalWidth>40&&valido())im.hidden=false;else tenta()};
   im.onerror=()=>tenta();
   async function tenta(){
-    if(!valido()||i>=fontes.length) return;
+    // a foto do anuncio do ML pode chegar depois (dados do PC ainda carregando): junta as que faltam
+    if(i>=fontes.length) for(const f of fontesCapa(k)) if(!fontes.includes(f)) fontes.push(f);
+    if(!valido()||i>=fontes.length){if(valido()&&!DADOS_OK)ESPERA_CAPA.push(()=>{if(valido()&&im.hidden)tenta()});return}
     const f=fontes[i++];
     if(f==='gb'){
       try{const r=await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:'+k).then(r=>r.json());
@@ -512,6 +515,7 @@ function usarDados(r,fonte){
   LIVROS=r.livros;INDICE=null;if(r.anuncios)ANUN=r.anuncios;DADOS_OK=true;
   $('base').textContent=Object.keys(LIVROS).length.toLocaleString('pt-BR')+' livros · base de '+(r.em||'?')+(fonte==='cache'?' (atualizando...)':'');
   if(PENDENTE){const c=PENDENTE;PENDENTE=null;mostrar(c)}
+  const fila=ESPERA_CAPA;ESPERA_CAPA=[];fila.forEach(f=>f());
   return true;
 }
 async function dadosDoPC(){
