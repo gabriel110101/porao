@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 #sugs b{color:var(--blue);margin-right:8px}
 #msg{min-height:22px;font-size:14px;color:var(--mut);margin:8px 2px}
 </style>
-<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 26/12 12:05</small></span></div>
+<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 26/12 12:15</small></span></div>
 <style>
 #abas{display:flex;gap:8px;margin:0 0 14px}
 #abas button{flex:1;background:var(--card);color:var(--ink)}
@@ -224,8 +224,8 @@ function fontesCapa(k,t){
   return f.concat(ml.length?ml:capasPorTitulo(t));
 }
 let ESPERA_CAPA=[];
-function carregarCapa(im,k,valido,t){
-  const fontes=fontesCapa(k,t); let i=0;
+function carregarCapa(im,k,valido,t,primeira){
+  const fontes=(primeira?[primeira]:[]).concat(fontesCapa(k,t)); let i=0;
   im.hidden=true;
   im.onload=()=>{if(im.naturalWidth>40&&valido())im.hidden=false;else tenta()};
   im.onerror=()=>tenta();
@@ -446,11 +446,11 @@ async function carregarVendas(){
       if(d){const dt=new Date(d+'T12:00');const amanha=new Date(Date.now()+864e5);const am=`${amanha.getFullYear()}-${String(amanha.getMonth()+1).padStart(2,'0')}-${String(amanha.getDate()).padStart(2,'0')}`;
         rot=(d<hoje?'ATRASADO · ':d===hoje?'HOJE · ':d===am?'AMANHÃ · ':'')+'enviar até '+DIAS[dt.getDay()]+' '+d.slice(8,10)+'/'+d.slice(5,7);cls=d<=hoje?'':d===am?'am':'out'}
       const vs=g[d].sort((a,b)=>a.local<b.local?-1:1);
-      const item=v=>`<li class="ven"><img class="vc" data-isbn="${esc(v.isbn)}" data-t="${esc(v.titulo)}" alt="" referrerpolicy="no-referrer" hidden><span class="loc${/^N[ÃA]O /.test(v.local)||!v.local?' sl':''}">${/^N[ÃA]O /.test(v.local)||!v.local?'sem local':esc(v.local)}</span><span class="x">${esc(v.qtd)}x ${esc(v.titulo)}<div>${esc(String(v.situacao).replace(/ · pronto até \d{1,2}:\d{2}/,''))} · envio ${esc(v.sid)}</div></span></li>`;
+      const item=v=>`<li class="ven"><img class="vc" data-isbn="${esc(v.isbn)}" data-t="${esc(v.titulo)}" data-c="${esc(v.capa||'')}" alt="" referrerpolicy="no-referrer" hidden><span class="loc${/^N[ÃA]O /.test(v.local)||!v.local?' sl':''}">${/^N[ÃA]O /.test(v.local)||!v.local?'sem local':esc(v.local)}</span><span class="x">${esc(v.qtd)}x ${esc(v.titulo)}<div>${esc(String(v.situacao).replace(/ · pronto até \d{1,2}:\d{2}/,''))} · envio ${esc(v.sid)}</div></span></li>`;
       // livros do mesmo envio vao no mesmo pacote: ficam juntos numa caixa
       const pac={},ordem=[];for(const v of vs){if(!pac[v.sid]){pac[v.sid]=[];ordem.push(v.sid)}pac[v.sid].push(v)}
       return `<div class="dia ${cls}"><h2>${esc(rot)} · ${ordem.length} ${ordem.length===1?'pacote':'pacotes'}</h2><ul id="vlista">${ordem.map(sid=>{const it=pac[sid];if(it.length<2)return item(it[0]);const un=it.reduce((s,v)=>s+(+v.qtd||0),0);return `<li class="pac"><b>MESMO PACOTE · ${it.length} títulos, ${un} livros</b><ul style="list-style:none;margin:0;padding:0">${it.map(item).join('')}</ul></li>`}).join('')}</ul></div>`}).join('');
-    document.querySelectorAll('#vdias img.vc').forEach(im=>{const k=im.dataset.isbn;if(k)carregarCapa(im,k,()=>im.isConnected,im.dataset.t)});
+    document.querySelectorAll('#vdias img.vc').forEach(im=>{const k=im.dataset.isbn;if(k||im.dataset.c)carregarCapa(im,k,()=>im.isConnected,im.dataset.t,im.dataset.c)});
   }catch(_){$('vinfo').textContent='Sem conexão com a planilha. Tento de novo em 1 minuto.'}
 }
 $('vdias').addEventListener('change',async e=>{
