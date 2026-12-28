@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 #sugs b{color:var(--blue);margin-right:8px}
 #msg{min-height:22px;font-size:14px;color:var(--mut);margin:8px 2px}
 </style>
-<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 27/12 22:20</small></span></div>
+<div class="top"><h1>Porão de livros</h1><span><span id="base"></span><br><small style="color:var(--mut)">versão 27/12 23:15</small></span></div>
 <style>
 #abas{display:flex;gap:8px;margin:0 0 14px}
 #abas button{flex:1;background:var(--card);color:var(--ink)}
@@ -59,6 +59,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 .ven .x .q{display:inline-block;background:var(--red);color:#fff;border-radius:6px;padding:0 7px;margin-right:6px;font-weight:800}
 .ven .x div{font-size:12px;font-weight:400;color:var(--mut);margin-top:4px}
 .ven .x .st::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:6px;vertical-align:1px}
+.ven .x .shp{display:inline-block;background:#ee4d2d;color:#fff;border-radius:6px;padding:0 7px;margin-right:6px;font-size:12px;font-weight:800;vertical-align:1px}
 .ven .x .st.pr::before{background:var(--green)}.ven .x .st.es::before{background:var(--amber)}
 .ven input{width:30px;height:30px}
 .ven.ok{opacity:.45}.ven.ok .loc{text-decoration:line-through}
@@ -465,7 +466,7 @@ async function carregarVendas(){
       const semLoc=v=>/^N[ÃA]O /.test(v.local)||!v.local;
       const limpo=t=>String(t).replace(/^\s*livro\s*[-:]?\s*/i,'');
       const item=v=>{const st=String(v.situacao).replace(/ · pronto até \d{1,2}:\d{2}/,'');const q=+v.qtd||1;
-        return `<li class="ven"><img class="vc" data-isbn="${esc(v.isbn)}" data-t="${esc(v.titulo)}" data-c="${esc(v.capa||'')}" alt="" referrerpolicy="no-referrer" hidden><span class="loc${semLoc(v)?' sl':String(v.local).length>5?' lg':''}">${semLoc(v)?'sem local':esc(v.local)}</span><span class="x">${q>1?'<span class="q">'+q+'x</span>':''}${esc(limpo(v.titulo))}<div><span class="st${/pronta/i.test(st)?' pr':/nota fiscal|não liberada|aguard/i.test(st)?' es':''}">${esc(st)}</span> · envio ${esc(v.sid)}</div></span></li>`};
+        return `<li class="ven"><img class="vc" data-isbn="${esc(v.isbn)}" data-t="${esc(v.titulo)}" data-c="${esc(v.capa||'')}" alt="" referrerpolicy="no-referrer" hidden><span class="loc${semLoc(v)?' sl':String(v.local).length>5?' lg':''}">${semLoc(v)?'sem local':esc(v.local)}</span><span class="x">${String(v.sid).startsWith('SHP')?'<span class="shp">Shopee</span>':''}${q>1?'<span class="q">'+q+'x</span>':''}${esc(limpo(v.titulo))}<div><span class="st${/pronta/i.test(st)?' pr':/nota fiscal|não liberada|aguard/i.test(st)?' es':''}">${esc(st)}</span> · envio ${esc(v.sid)}</div></span></li>`};
       // livros do mesmo envio vao no mesmo pacote: ficam juntos numa caixa
       const pac={},ordem=[];for(const v of vs){if(!pac[v.sid]){pac[v.sid]=[];ordem.push(v.sid)}pac[v.sid].push(v)}
       const [r1,r2]=Array.isArray(rot)?rot:[rot,''];
